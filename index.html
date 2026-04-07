@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASR Refinement Method Explorer</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    .container {
+      max-width: 1150px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+
+    h1, h2, h3, h4 { margin-top: 0; }
+
+    p {
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    textarea, select, button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: Arial, sans-serif;
+    }
+
+    button {
+      background: #111827;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      transition: opacity 0.2s ease;
+    }
+
+    button:hover {
+      opacity: 0.95;
+    }
+
+    button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .pill {
+      display: inline-block;
+      background: #e5e7eb;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .hidden { display: none; }
+
+    .output-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 16px;
+      font-weight: 700;
+      white-space: pre-wrap;
+    }
+
+    .step {
+      background: #f9fafb;
+      border-left: 5px solid #111827;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step h4 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .mono {
+      background: #eef2f7;
+      border-radius: 10px;
+      padding: 12px;
+      white-space: pre-wrap;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .sample-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .sample-buttons button {
+      width: auto;
+      margin-bottom: 0;
+      background: #e5e7eb;
+      color: #111827;
+      font-weight: 600;
+      padding: 8px 12px;
+    }
+
+    .sample-buttons button:hover {
+      background: #d1d5db;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .meta-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .meta-box strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .empty-state {
+      color: #6b7280;
+      padding: 12px 0;
+    }
+
+    .loading-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .loading-box.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #d1d5db;
+      border-top: 2px solid #111827;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 720px) {
+      .row, .meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>ASR Refinement Method Explorer</h1>
+      <p>
+        Paper-aligned demo structure focused on a single phrase family:
+        <strong>Batın ön duvarında hipoekoik lezyon izlendi.</strong>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Input</h2>
+
+      <label>Sample inputs</label>
+      <div id="sampleButtons" class="sample-buttons"></div>
+
+      <label for="transcriptInput">Transcript</label>
+      <textarea id="transcriptInput">Batı ön duvarında hipoekoik lezyon izlendi.</textarea>
+
+      <div class="row">
+        <div>
+          <label for="mainMethodSelect">Main method</label>
+          <select id="mainMethodSelect">
+            <option value="">Select main method</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="submethodSelect">Submethod</label>
+          <select id="submethodSelect">
+            <option value="">Select submethod</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="runButton">Run Demo</button>
+
+      <div id="loadingBox" class="loading-box hidden">
+        <div class="spinner"></div>
+        <span>Processing refinement pipeline...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Selected Method</h2>
+      <div id="methodBadge" class="pill hidden"></div>
+
+      <div class="meta-grid">
+        <div class="meta-box">
+          <strong>Current transcript</strong>
+          <div id="currentTranscript" class="empty-state">No transcript yet.</div>
+        </div>
+        <div class="meta-box">
+          <strong>Submethod summary</strong>
+          <div id="submethodSummary" class="empty-state">Select a method and run the demo.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Final Output</h2>
+      <div id="finalOutput" class="output-box hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>Pipeline Steps</h2>
+      <div id="stepsContainer">
+        <div class="empty-state">Choose a main method and submethod, then click Run Demo.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TARGET_SENTENCE = "Batın ön duvarında hipoekoik lezyon izlendi.";
+
+    const SAMPLE_INPUTS = [
+      "Batı ön duvarında hipoekoik lezyon izlendi.",
+      "Bakılan ön duvarında hipoekoik lezyon izlendi.",
+      "Batın ön duvarında hiperekoik lezyon izlendi.",
+      "Batın ön duvarında hipoekik lezyon izlendi.",
+      "Batın ön duvarında hipoekoik lezyon izledi.",
+      "Batın ön duvarında hipoekoik lezyon isledi.",
+      "Batın ön duvarında hipoekoik lezyonizlendi.",
+      "Batın ön duvarında hipo ekoik lezyon izlendi.",
+      "Batınönduvarında hipoekoik lezyon izlendi.",
+      "Batın ön duvarında hipoekoik vizyon izlendi."
+    ];
+
+    const METHOD_TREE = [
+      {
+        id: "fusion",
+        label: "Fusion",
+        submethods: [
+          { id: "shallow_fusion", label: "Shallow Fusion" },
+          { id: "deep_fusion", label: "Deep Fusion" },
+          { id: "cold_fusion", label: "Cold Fusion" },
+          { id: "ilme_family", label: "ILME / ILME-ADA" },
+          { id: "delayed_or_gfd", label: "Delayed Fusion / GFD" }
+        ]
+      },
+      {
+        id: "rescoring",
+        label: "ReScoring",
+        submethods: [
+          { id: "ngram_rescoring", label: "N-gram Rescoring" },
+          { id: "neural_lm_rescoring", label: "Neural LM Rescoring" },
+          { id: "attention_rescoring", label: "Attention-based Rescoring" },
+          { id: "bert_rescoring", label: "BERT-based Rescoring" },
+          { id: "llm_rescoring", label: "LLM-based Rescoring" }
+        ]
+      },
+      {
+        id: "correction",
+        label: "Correction",
+        submethods: [
+          { id: "rule_based_ngram", label: "Rule-based / N-gram" },
+          { id: "neural_encoder", label: "Neural LM → Encoder-based" },
+          { id: "neural_second_pass", label: "Neural LM → Second-pass Decoding" },
+          { id: "llm_based", label: "LLM-based" },
+          { id: "rag_inclusive", label: "RAG-inclusive" }
+        ]
+      },
+      {
+        id: "distillation",
+        label: "Distillation",
+        submethods: [
+          { id: "soft_label_distillation", label: "Soft-label Distillation" },
+          { id: "bert_distillation", label: "BERT-based Distillation" },
+          { id: "representation_distillation", label: "Representation Distillation" },
+          { id: "hierarchical_distillation", label: "Hierarchical Distillation" }
+        ]
+      },
+      {
+        id: "training_adjustment",
+        label: "Training Adjustment",
+        submethods: [
+          { id: "ilmt", label: "ILMT" },
+          { id: "mwe_training", label: "MWE Training" },
+          { id: "label_smoothing", label: "Label Smoothing" }
+        ]
+      }
+    ];
+
+    const SUBMETHOD_SUMMARIES = {
+      shallow_fusion: "Inference-only score interpolation with an external LM during beam search.",
+      deep_fusion: "A pretrained LM is integrated with the ASR decoder through learned gating.",
+      cold_fusion: "A fixed pretrained LM is deeply integrated during training with full decoder retraining.",
+      ilme_family: "Subtracts or adjusts internal LM effects so external LM information can help more cleanly.",
+      delayed_or_gfd: "LLM-style fusion variants that delay or restructure LM scoring during decoding.",
+
+      ngram_rescoring: "Uses n-gram LM scores to re-evaluate candidate hypotheses.",
+      neural_lm_rescoring: "Uses neural LM scoring, including AR or NAR rescoring styles.",
+      attention_rescoring: "Uses deliberation or attention-style models to rescore existing hypotheses.",
+      bert_rescoring: "Uses BERT-style contextual models to rerank candidate hypotheses.",
+      llm_rescoring: "Uses LLM-based ranking or scoring over candidate hypotheses.",
+
+      rule_based_ngram: "Uses explicit rules, lexicons, edit similarity, and local n-gram context.",
+      neural_encoder: "Encoder-style neural correction predicts replacements using contextual token understanding.",
+      neural_second_pass: "Second-pass neural decoding generates revised transcripts, not just token replacements.",
+      llm_based: "A large language model rewrites or refines the transcript in a generative way.",
+      rag_inclusive: "External retrieved knowledge grounds the correction for rare or domain-specific terms.",
+
+      soft_label_distillation: "Transfers teacher probability distributions into the ASR student during training.",
+      bert_distillation: "Uses BERT or contextual LM teachers to inject stronger linguistic knowledge.",
+      representation_distillation: "Transfers hidden-state or embedding-level knowledge instead of only output probabilities.",
+      hierarchical_distillation: "Transfers knowledge at multiple levels, including acoustic and linguistic representations.",
+
+      ilmt: "Adds an internal LM objective during training without changing the model architecture.",
+      mwe_training: "Optimizes expected word error directly rather than only cross-entropy.",
+      label_smoothing: "Reduces overconfidence by smoothing target distributions during training."
+    };
+
+    function buildDynamicSteps(mainId, subId, transcript) {
+      const normalized = transcript.trim();
+      const corrected = TARGET_SENTENCE;
+
+      const baseNBest = [
+        "Batın ön duvarında hipoekoik lezyon izlendi.",
+        "Batı ön duvarında hipoekoik lezyon izlendi.",
+        "Bakılan ön duvarında hipoekoik lezyon izlendi."
+      ];
+
+      if (mainId === "fusion" && subId === "shallow_fusion") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Inference-time decoding", text: `The decoder operates around this noisy transcript:\n${normalized}` },
+            { title: "External LM interpolation", text: "The ASR score and the external language model score are combined during beam search." },
+            { title: "Search control", text: "The decoding process favors more plausible medical phrase structures." },
+            { title: "Final output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "fusion" && subId === "deep_fusion") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Pretrained LM state", text: "A pretrained external LM provides hidden representations." },
+            { title: "Gated integration", text: "A gate learns how much LM information should enter the decoder state." },
+            { title: "Joint decision", text: "The fused representation prefers the medically coherent phrase over noisy alternatives." },
+            { title: "Final output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "fusion" && subId === "cold_fusion") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Fixed pretrained LM", text: "A fixed LM is integrated during training rather than only at inference." },
+            { title: "Decoder retraining", text: "The decoder learns to use LM knowledge more internally." },
+            { title: "Integrated linguistic knowledge", text: "This improves stability on difficult medical wording." },
+            { title: "Final output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "fusion" && subId === "ilme_family") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Internal LM estimation", text: "The model estimates how much of its preference already comes from its own internal LM." },
+            { title: "Bias correction", text: "That internal LM effect is subtracted or adaptively adjusted before external LM guidance is applied." },
+            { title: "Cleaner fusion", text: "This allows the external language signal to contribute more cleanly." },
+            { title: "Final output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "fusion" && subId === "delayed_or_gfd") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Deferred or restructured scoring", text: "LM scoring is delayed or reorganized to reduce decoding cost." },
+            { title: "Context-aware guidance", text: "Strong contextual information highlights the clinically plausible phrase." },
+            { title: "Efficient fusion decision", text: "The system preserves the correct expression while keeping decoding manageable." },
+            { title: "Final output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "rescoring" && subId === "ngram_rescoring") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "N-best hypothesis list", text: baseNBest.join("\n") },
+            { title: "N-gram LM scoring", text: "Each candidate is rescored with an n-gram language model." },
+            { title: "Candidate comparison", text: "The candidate with the strongest local medical phrase structure receives the best score." },
+            { title: "Selected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "rescoring" && subId === "neural_lm_rescoring") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Candidate set", text: baseNBest.join("\n") },
+            { title: "Neural LM evaluation", text: "A neural language model evaluates each candidate using broader context." },
+            { title: "AR or NAR scoring", text: "Scoring may be sequential or based on masked bidirectional context." },
+            { title: "Selected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "rescoring" && subId === "attention_rescoring") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Second-pass review", text: "An attention-based or deliberation-style model reviews first-pass hypotheses." },
+            { title: "Context integration", text: "Wider textual context and sometimes acoustic evidence are considered together." },
+            { title: "Ranking decision", text: "The most coherent hypothesis is selected." },
+            { title: "Selected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "rescoring" && subId === "bert_rescoring") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Contextual reranking", text: "A BERT-style model evaluates semantic and syntactic plausibility." },
+            { title: "Sentence-level scoring", text: "Each hypothesis is reranked using contextual embeddings." },
+            { title: "Best hypothesis", text: "The candidate that best fits context is selected." },
+            { title: "Selected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "rescoring" && subId === "llm_rescoring") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Candidate hypotheses", text: baseNBest.join("\n") },
+            { title: "LLM scoring", text: "A large language model scores the candidates for contextual plausibility." },
+            { title: "Context-aware ranking", text: "The medically appropriate phrase rises to the top." },
+            { title: "Selected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "correction" && subId === "rule_based_ngram") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Suspicious token detection", text: `A suspicious region is detected inside this transcript:\n${normalized}` },
+            { title: "Candidate generation", text: "Candidates are generated with lexicons, spelling similarity, phonetic similarity, and edit distance." },
+            { title: "Short-context validation", text: "Local n-gram context favors the correct medical phrase." },
+            { title: "Corrected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "correction" && subId === "neural_encoder") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Encoder-based context reading", text: `A contextual encoder reads the whole sentence:\n${normalized}` },
+            { title: "Token replacement scoring", text: "Replacement candidates are scored by contextual fit and sometimes phonetic similarity." },
+            { title: "Targeted token correction", text: "The model fixes the target token without fully regenerating the whole sentence." },
+            { title: "Corrected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "correction" && subId === "neural_second_pass") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Second-pass decoding", text: "A generative second-pass model takes the first-pass transcript as input." },
+            { title: "Transcript regeneration", text: "The model does not only choose a token. It can regenerate the sentence." },
+            { title: "Broader correction scope", text: "This allows it to fix merged, split, inserted, or deleted pieces as well." },
+            { title: "Corrected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "correction" && subId === "llm_based") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Prompted refinement", text: `The LLM receives the noisy transcript:\n\n${normalized}` },
+            { title: "Generative correction", text: "The model rewrites the sentence into a cleaner medically plausible form." },
+            { title: "Meaning preservation", text: "The goal is to preserve the intended clinical meaning while removing ASR noise." },
+            { title: "Corrected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "correction" && subId === "rag_inclusive") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Knowledge retrieval", text: "The system retrieves relevant external medical terms from a knowledge source." },
+            { title: "Retrieved support", text: "- Batın ön duvarı\n- hipoekoik lezyon\n- abdominal wall lesion" },
+            { title: "Grounded correction", text: "The external context helps the model choose the safer medically grounded correction." },
+            { title: "Corrected output", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "distillation" && subId === "soft_label_distillation") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Teacher LM outputs", text: "A stronger teacher model produces softened probability distributions." },
+            { title: "Student learning", text: "The ASR student learns from both hard labels and soft teacher labels." },
+            { title: "Knowledge transfer", text: "This transfers richer linguistic knowledge without adding teacher cost at inference time." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "distillation" && subId === "bert_distillation") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "BERT teacher", text: "A contextual teacher such as BERT provides richer bidirectional supervision." },
+            { title: "Context-rich supervision", text: "The student benefits from stronger contextual language knowledge." },
+            { title: "Improved linguistic understanding", text: "This helps the ASR model stabilize medical phrasing." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "distillation" && subId === "representation_distillation") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Hidden-state alignment", text: "Not only output probabilities but also internal representations are aligned." },
+            { title: "Embedding-level transfer", text: "The student receives knowledge from hidden states or semantic embeddings." },
+            { title: "Robustness gain", text: "This improves robustness against noisy split or merged variants." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "distillation" && subId === "hierarchical_distillation") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Multi-level transfer", text: "Knowledge is distilled into more than one level of the ASR model." },
+            { title: "Acoustic and linguistic guidance", text: "Both lower-level and higher-level components benefit from teacher guidance." },
+            { title: "Structured improvement", text: "This improves model quality without extra inference-time modules." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "training_adjustment" && subId === "ilmt") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Internal LM objective", text: "Training includes an auxiliary internal LM objective." },
+            { title: "Joint optimization", text: "The model is optimized for ASR accuracy and stronger internal LM behavior together." },
+            { title: "No architecture change", text: "This improves learning without changing the model architecture." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "training_adjustment" && subId === "mwe_training") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Expected word error objective", text: "Training directly minimizes expected word error rather than only cross-entropy." },
+            { title: "Closer to evaluation metric", text: "This objective is more aligned with WER." },
+            { title: "Error-focused learning", text: "Merged, split, and substitution-like phrase variants are penalized more directly." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      if (mainId === "training_adjustment" && subId === "label_smoothing") {
+        return {
+          output: corrected,
+          steps: [
+            { title: "Smoothed targets", text: "The model does not place all probability mass on a single hard target token." },
+            { title: "Reduced overconfidence", text: "This regularizes training and improves robustness." },
+            { title: "Neighborhood-aware alternatives", text: "Near alternatives are not treated as absolutely impossible." },
+            { title: "Example effect", text: corrected }
+          ]
+        };
+      }
+
+      return {
+        output: corrected,
+        steps: [
+          { title: "Fallback", text: "No custom pipeline was found, but the transcript is still mapped to the target sentence." }
+        ]
+      };
+    }
+
+    const transcriptInput = document.getElementById("transcriptInput");
+    const mainMethodSelect = document.getElementById("mainMethodSelect");
+    const submethodSelect = document.getElementById("submethodSelect");
+    const runButton = document.getElementById("runButton");
+    const loadingBox = document.getElementById("loadingBox");
+    const stepsContainer = document.getElementById("stepsContainer");
+    const finalOutput = document.getElementById("finalOutput");
+    const methodBadge = document.getElementById("methodBadge");
+    const currentTranscript = document.getElementById("currentTranscript");
+    const submethodSummary = document.getElementById("submethodSummary");
+    const sampleButtons = document.getElementById("sampleButtons");
+
+    function initSampleButtons() {
+      SAMPLE_INPUTS.forEach((sample) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = sample;
+        btn.addEventListener("click", () => {
+          transcriptInput.value = sample;
+        });
+        sampleButtons.appendChild(btn);
+      });
+    }
+
+    function initMainMethods() {
+      METHOD_TREE.forEach((method) => {
+        const option = document.createElement("option");
+        option.value = method.id;
+        option.textContent = method.label;
+        mainMethodSelect.appendChild(option);
+      });
+    }
+
+    function updateSubmethods() {
+      const mainId = mainMethodSelect.value;
+      submethodSelect.innerHTML = '<option value="">Select submethod</option>';
+
+      if (!mainId) return;
+
+      const selectedMain = METHOD_TREE.find((m) => m.id === mainId);
+      if (!selectedMain) return;
+
+      selectedMain.submethods.forEach((sub) => {
+        const option = document.createElement("option");
+        option.value = sub.id;
+        option.textContent = sub.label;
+        submethodSelect.appendChild(option);
+      });
+    }
+
+    function createStepCard(step, index) {
+      const div = document.createElement("div");
+      div.className = "step";
+      div.innerHTML = `
+        <h4>Step ${index + 1}: ${step.title}</h4>
+        <div class="mono">${step.text}</div>
+      `;
+      return div;
+    }
+
+    function getMainLabel(mainId) {
+      const main = METHOD_TREE.find((m) => m.id === mainId);
+      return main ? main.label : mainId;
+    }
+
+    function getSubLabel(mainId, subId) {
+      const main = METHOD_TREE.find((m) => m.id === mainId);
+      if (!main) return subId;
+      const sub = main.submethods.find((s) => s.id === subId);
+      return sub ? sub.label : subId;
+    }
+
+    async function renderResult() {
+      const mainId = mainMethodSelect.value;
+      const subId = submethodSelect.value;
+      const transcript = transcriptInput.value.trim();
+
+      if (!mainId) {
+        alert("Select a main method.");
+        return;
+      }
+
+      if (!subId) {
+        alert("Select a submethod.");
+        return;
+      }
+
+      runButton.disabled = true;
+      runButton.textContent = "Running...";
+      loadingBox.classList.remove("hidden");
+
+      stepsContainer.innerHTML = "";
+      finalOutput.classList.add("hidden");
+      methodBadge.classList.add("hidden");
+
+      currentTranscript.textContent = transcript || "No transcript provided.";
+      submethodSummary.textContent = SUBMETHOD_SUMMARIES[subId] || "No summary available.";
+
+      await new Promise(resolve => setTimeout(resolve, 1200));
+
+      const result = buildDynamicSteps(mainId, subId, transcript);
+      const mainLabel = getMainLabel(mainId);
+      const subLabel = getSubLabel(mainId, subId);
+
+      methodBadge.textContent = `${mainLabel} → ${subLabel}`;
+      methodBadge.classList.remove("hidden");
+
+      finalOutput.textContent = result.output;
+      finalOutput.classList.remove("hidden");
+
+      stepsContainer.innerHTML = "";
+      result.steps.forEach((step, index) => {
+        stepsContainer.appendChild(createStepCard(step, index));
+      });
+
+      loadingBox.classList.add("hidden");
+      runButton.disabled = false;
+      runButton.textContent = "Run Demo";
+    }
+
+    mainMethodSelect.addEventListener("change", updateSubmethods);
+    runButton.addEventListener("click", renderResult);
+
+    initSampleButtons();
+    initMainMethods();
+  </script>
+</body>
+</html>
